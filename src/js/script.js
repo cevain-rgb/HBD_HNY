@@ -18,6 +18,7 @@ class Letter {
     constructor (elt, value) {
         this.contentElt.appendChild(elt);
         this.contentVal.innerText = value;
+        this.contentVal.className = 'digit';
         this.block.className = 'letter'
         this.block.append(this.contentVal, this.contentElt)
     }
@@ -33,12 +34,10 @@ class Ballon {
         boule : {
             h : '75px',
             w : '70px',
-            bgColor : 'aqua',
         },
         fil : {
             h : '90px',
             w : '2px',
-            bgColor : 'gray',
         }
     };
 
@@ -50,12 +49,10 @@ class Ballon {
         this.boule.className = 'boule';
         this.boule.style.height = props.boule.h;
         this.boule.style.width = props.boule.w;
-        this.boule.style.background = props.boule.bgColor;
 
         this.fil.className = 'fil'
         this.fil.style.height = props.fil.h;
         this.fil.style.width = props.fil.w;
-        this.fil.style.background = props.fil.bgColor;
         this.ballon.className ='ballon';
         this.ballon.append(this.boule, this.fil)
     }
@@ -118,17 +115,15 @@ setTimeout(() => {
         letter[DIF].style.animation = 'retirer 3s ease-in-out forwards';
         setTimeout(() => {
             letter[DIF].firstChild.innerText = newYear[DIF];
-            boule.style.background = '#ff69b4';
-            // boule.style.background = 'aqua';
+            boule.classList.add('boule--pink');
             letter[DIF].style.animation = 'fixer 5s ease-in-out forwards';
             setTimeout(() => {
+                window.dispatchEvent(new Event('fireworks:start'));
                 ballon.style.animation = 'retirer 3s ease-in-out forwards';
                 displayMessage();
             }, 5000);
         }, 3000);
     },5000)
 }, 500)
-
-
 
 
