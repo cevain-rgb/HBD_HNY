@@ -133,7 +133,7 @@
             Veuillez patienter quelques instants, le spectacle 2027 va commencer.
         </p>
         <button id="btn-start" class="hidden mt-6 px-8 py-4 rounded-full bg-gradient-to-r from-yellow-300 via-orange-400 to-pink-400 text-slate-950 font-bold text-lg cursor-pointer shadow-lg shadow-orange-500/50 animate-pulse">
-            🎁 Ouvrir ma carte
+            <svg class="inline w-5 h-5 mr-2 -mt-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM2 7h20v4H2zM12 7v14M12 7S10.5 3 8 3a2 2 0 000 4h4zm0 0s1.5-4 4-4a2 2 0 010 4h-4z"/></svg>Ouvrir ma carte
         </button>
     </div>
 
@@ -183,7 +183,7 @@
                 </div>
 
                 <button id="btn-send-url" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 font-bold text-sm transition cursor-pointer shadow-lg shadow-emerald-500/30">
-                    📤 Envoyer
+                    <svg class="inline w-4 h-4 mr-2 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Envoyer
                 </button>
             </div>
         </div>
@@ -202,7 +202,7 @@
             </div>
 
             <!-- Boutons Lecture / Pause / Rejouer -->
-            <div class="flex items-center justify-center gap-3">
+            <div class="flex items-center justify-center gap-2 sm:gap-3">
                 <button id="btn-play-pause" title="Pause / Lecture" aria-label="Pause / Lecture" class="p-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-sm flex items-center justify-center transition cursor-pointer shadow-lg shadow-amber-500/20">
                     <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
@@ -225,7 +225,7 @@
                     </svg>
                 </button>
 
-                <button id="btn-sound" title="Activer / Couper le son" aria-label="Activer / Couper le son" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-300 font-medium text-sm border border-amber-400/30 flex items-center justify-center transition cursor-pointer">
+                <button id="btn-sound" title="Activer / couper les bruitages" aria-label="Activer / couper les bruitages" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-300 font-medium text-sm border border-amber-400/30 flex items-center justify-center transition cursor-pointer">
                     <svg id="icon-sound-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
@@ -236,9 +236,16 @@
                     <span id="label-sound" class="sr-only">Son OFF</span>
                 </button>
 
+                <button id="btn-music" title="Couper / relancer la musique" aria-label="Couper / relancer la musique" aria-pressed="true" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-emerald-300 border border-white/10 flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                        <path id="music-off-line" class="hidden" d="M3 3l18 18"/>
+                    </svg>
+                </button>
+
                 <div id="share-wrap" class="relative inline-flex items-center">
                     <span class="cta-ring"></span><span class="cta-ring"></span>
-                    <span class="cta-bubble">🎁 Envoie tes vœux !</span>
+                    <span class="cta-bubble"><svg class="inline w-4 h-4 mr-1.5 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM2 7h20v4H2zM12 7v14M12 7S10.5 3 8 3a2 2 0 000 4h4zm0 0s1.5-4 4-4a2 2 0 010 4h-4z"/></svg>Envoie tes vœux !</span>
                     <button id="btn-share" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500/90 to-teal-400/90 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-lg shadow-cyan-500/25">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
@@ -258,6 +265,7 @@
 
     <script type="module">
         import * as THREE from 'three';
+        import { Reflector } from 'three/addons/objects/Reflector.js';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
         import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -270,7 +278,7 @@
         const container = document.getElementById('canvas-container');
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x04070e);
-        scene.fog = new THREE.FogExp2(0x060b16, 0.015);
+        scene.fog = new THREE.FogExp2(0x151a33, 0.0055);
 
         const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 250);
         const defaultCamPos = new THREE.Vector3(0, 8.5, 56);
@@ -303,7 +311,7 @@
 
         const bloomPass = new UnrealBloomPass(
             new THREE.Vector2(window.innerWidth, window.innerHeight),
-            0.62, // force du bloom ajustée pour garder un rendu propre
+            0.45, // force du bloom ajustée pour garder un rendu propre
             0.42, // rayon
             0.35  // seuil relevé pour faire briller surtout le 7 et les feux d'artifice
         );
@@ -328,22 +336,201 @@
         moonLight.shadow.camera.bottom = -10;
         scene.add(moonLight);
 
-        // --- SOL RÉFLÉCHISSANT & PLAZA ---
-        const floorGeo = new THREE.PlaneGeometry(180, 180);
-        const floorMat = new THREE.MeshStandardMaterial({
-            color: 0x0b101b,
-            roughness: 0.16,
-            metalness: 0.82
+        // --- DÉCOR : CIEL, LUNE, VILLE, PLACE MOUILLÉE, LAMPADAIRES, PUBLIC ---
+        const compactScreen = Math.min(window.innerWidth, window.innerHeight) < 600;
+        let seed = 2027;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+        function canvasTexture(w, h, draw) {
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            draw(c.getContext('2d'), w, h);
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+        const glowTexture = canvasTexture(128, 128, g => {
+            const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+            r.addColorStop(0, 'rgba(255,255,255,1)');
+            r.addColorStop(0.25, 'rgba(255,255,255,0.35)');
+            r.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = r;
+            g.fillRect(0, 0, 128, 128);
         });
-        const floor = new THREE.Mesh(floorGeo, floorMat);
+        function addGlow(x, y, z, size, color, opacity, fog = true) {
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color, opacity, fog, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+            sprite.position.set(x, y, z);
+            sprite.scale.setScalar(size);
+            scene.add(sprite);
+        }
+
+        // Ciel dégradé (horizon éclairé par la ville)
+        scene.background = canvasTexture(4, 512, (g, w, h) => {
+            const grad = g.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, '#02040b');
+            grad.addColorStop(0.35, '#0a1330');
+            grad.addColorStop(0.55, '#2a2148');
+            grad.addColorStop(0.62, '#3d2a3f');
+            grad.addColorStop(1, '#05070d');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, w, h);
+        });
+
+        // Étoiles
+        const starPos = [];
+        for (let i = 0; i < 900; i++) starPos.push((rnd() - 0.5) * 320, 14 + Math.pow(rnd(), 0.8) * 90, -100 - rnd() * 60);
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xcfe0ff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.7, fog: false, depthWrite: false });
+        scene.add(new THREE.Points(starGeo, starMat));
+
+        // Lune et son halo
+        const moon = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.MeshBasicMaterial({
+            fog: false,
+            map: canvasTexture(256, 256, g => {
+                g.fillStyle = '#b9c2d6';
+                g.fillRect(0, 0, 256, 256);
+                for (let i = 0; i < 60; i++) {
+                    g.fillStyle = `rgba(90,100,130,${0.08 + rnd() * 0.18})`;
+                    g.beginPath();
+                    g.arc(rnd() * 256, rnd() * 256, 4 + rnd() * 26, 0, Math.PI * 2);
+                    g.fill();
+                }
+            })
+        }));
+        const moonX = window.innerWidth < window.innerHeight ? -17 : -52;
+        moon.position.set(moonX, 27, -90);
+        scene.add(moon);
+        addGlow(moonX, 27, -89.5, 26, 0x8fa8ff, 0.45, false);
+
+        // Ville : immeubles aux fenêtres allumées, sur trois plans
+        const facades = [0, 1, 2].map(() => canvasTexture(128, 256, g => {
+            g.fillStyle = '#0b1020';
+            g.fillRect(0, 0, 128, 256);
+            for (let y = 8; y < 250; y += 14) {
+                for (let x = 8; x < 118; x += 16) {
+                    const lit = rnd();
+                    g.fillStyle = lit > 0.82 ? (rnd() > 0.3 ? '#a57f45' : '#5f809e') : '#121a2e';
+                    g.fillRect(x, y, 9, 8);
+                }
+            }
+        }));
+        const facadeMats = facades.map(map => new THREE.MeshBasicMaterial({ map }));
+        const roofMat = new THREE.MeshBasicMaterial({ color: 0x0a0e1a });
+        [[-48, 7, 9], [-66, 10, 13], [-84, 13, 15]].forEach(([z, minH, extra], row) => {
+            for (let x = -120 + row * 3; x < 120; ) {
+                const w = 5 + rnd() * 5;
+                const h = minH + rnd() * extra * (Math.abs(x) < 14 ? 0.5 : 1);
+                const geo = new THREE.BoxGeometry(w, h, 5);
+                const uv = geo.attributes.uv;
+                for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 9, uv.getY(i) * h / 18);
+                const mat = facadeMats[Math.floor(rnd() * 3)];
+                mat.map.wrapS = mat.map.wrapT = THREE.RepeatWrapping;
+                const building = new THREE.Mesh(geo, [mat, mat, roofMat, roofMat, mat, mat]);
+                building.position.set(x + w / 2, h / 2, z - rnd() * 6);
+                scene.add(building);
+                if (rnd() > 0.8) addGlow(x + w / 2, h + 0.6, z + 1, 2.2, 0xff3b3b, 0.9);
+                x += w + 0.6 + rnd() * 2;
+            }
+        });
+
+        // Place pavée et mouillée, avec reflet réel
+        const paving = canvasTexture(512, 512, g => {
+            g.fillStyle = '#05070c';
+            g.fillRect(0, 0, 512, 512);
+            for (let row = 0; row < 8; row++) {
+                for (let col = -1; col < 4; col++) {
+                    const v = 22 + Math.floor(rnd() * 16);
+                    g.fillStyle = `rgb(${v},${v + 4},${v + 12})`;
+                    g.fillRect(col * 128 + (row % 2) * 64 + 3, row * 64 + 3, 122, 58);
+                }
+            }
+            for (let i = 0; i < 4000; i++) {
+                g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.2)';
+                g.fillRect(rnd() * 512, rnd() * 512, 2, 2);
+            }
+        });
+        paving.wrapS = paving.wrapT = THREE.RepeatWrapping;
+        paving.repeat.set(30, 30);
+        paving.anisotropy = 8;
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), new THREE.MeshStandardMaterial({
+            map: paving,
+            roughness: 0.58,
+            metalness: 0.35,
+            transparent: !compactScreen,
+            opacity: compactScreen ? 1 : 0.88
+        }));
         floor.rotation.x = -Math.PI / 2;
         floor.receiveShadow = true;
         scene.add(floor);
 
-        // Grille subtile lumineuse sur la plaza
-        const gridHelper = new THREE.GridHelper(120, 60, 0x1e293b, 0x101827);
-        gridHelper.position.y = 0.01;
-        scene.add(gridHelper);
+        // Le reflet est réservé aux grands écrans pour garder la fluidité sur téléphone
+        if (!compactScreen) {
+            const mirror = new Reflector(new THREE.PlaneGeometry(320, 320), {
+                textureWidth: Math.floor(window.innerWidth * 0.5),
+                textureHeight: Math.floor(window.innerHeight * 0.5),
+                color: 0x8899aa
+            });
+            mirror.rotation.x = -Math.PI / 2;
+            mirror.position.y = -0.02;
+            const renderMirror = mirror.onBeforeRender;
+            mirror.onBeforeRender = (...args) => {
+                floor.visible = false;
+                renderMirror.apply(mirror, args);
+                floor.visible = true;
+            };
+            scene.add(mirror);
+        }
+
+        // Lampadaires (halos sans lumière dynamique, pour la fluidité)
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.8, roughness: 0.35 });
+        const lampMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
+        [[-13, -9], [13, -9], [-23, -2], [23, -2], [-31, -18], [31, -18]].forEach(([x, z]) => {
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 5, 8), poleMat);
+            pole.position.set(x, 2.5, z);
+            const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), lampMat);
+            lamp.position.set(x, 5.1, z);
+            scene.add(pole, lamp);
+            addGlow(x, 5.1, z, 4, 0xffb860, 0.55);
+        });
+
+        // Public venu assister au spectacle
+        const people = [];
+        while (people.length < 170) {
+            const side = rnd() > 0.5 ? 1 : -1;
+            const front = rnd() > 0.45;
+            const x = side * (front ? 3 + rnd() * 24 : 11.5 + rnd() * 18);
+            const z = front ? 9 + rnd() * 13 : -5 + rnd() * 12;
+            people.push({ x, z, s: 0.75 + rnd() * 0.3, phase: rnd() * 6.28 });
+        }
+        const personMat = new THREE.MeshStandardMaterial({ color: 0x0c1120, roughness: 0.8, metalness: 0.15 });
+        const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.25, 0.65, 4, 10), personMat, people.length);
+        const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 12, 10), personMat, people.length);
+        bodies.frustumCulled = heads.frustumCulled = false;
+        scene.add(bodies, heads);
+        const dummy = new THREE.Object3D();
+
+        function updateCrowd(time, party) {
+            people.forEach((p, i) => {
+                const jump = party ? Math.max(0, Math.sin(time * 6 + p.phase)) * 0.18 : 0;
+                dummy.position.set(p.x, 0.58 * p.s + jump, p.z);
+                dummy.scale.setScalar(p.s);
+                dummy.updateMatrix();
+                bodies.setMatrixAt(i, dummy.matrix);
+                dummy.position.y = 1.35 * p.s + jump;
+                dummy.updateMatrix();
+                heads.setMatrixAt(i, dummy.matrix);
+            });
+            bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
+        }
+        updateCrowd(0, false);
+
+        // Lueur colorée des feux sur la place
+        const skyFlash = new THREE.PointLight(0xffffff, 0, 80, 1.1);
+        skyFlash.position.set(0, 14, -8);
+        scene.add(skyFlash);
 
         // Socle / estrade monumentale sous les chiffres
         const plinthGeo = new THREE.BoxGeometry(20, 0.6, 5.2);
@@ -363,7 +550,7 @@
         const ledStripMat = new THREE.MeshStandardMaterial({
             color: 0xffd166,
             emissive: 0xffb703,
-            emissiveIntensity: 1.6
+            emissiveIntensity: 0.9
         });
         const ledStrip = new THREE.Mesh(ledStripGeo, ledStripMat);
         ledStrip.position.set(0, 0.58, 0);
@@ -421,7 +608,7 @@
             const emissiveMat = new THREE.MeshStandardMaterial({
                 color: emissiveColor,
                 emissive: emissiveColor,
-                emissiveIntensity: 2.2,
+                emissiveIntensity: 1.4,
                 roughness: 0.2,
                 metalness: 0.1
             });
@@ -777,6 +964,7 @@
                 comp.threshold.value = -14;
                 comp.ratio.value = 6;
                 comp.connect(audioCtx.destination);
+                initMusic(comp);
                 master = audioCtx.createGain();
                 master.connect(comp);
 
@@ -937,6 +1125,123 @@
             voice.src.playbackRate.setTargetAtTime(1 + Math.max(-0.08, Math.min(0.08, doppler)), now, 0.15);
         }
 
+        // --- MUSIQUE : « Auld Lang Syne » (air traditionnel), jouée par synthèse ---
+        let musicOn = true;
+        let musicBus, musicStep = 0, musicNext = 0, musicFinale = false;
+        const BEAT = 60 / 96;
+        const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+        // [note MIDI, durée en temps] ; 0 = silence
+        const MELODY = [
+            [60,1], [65,1.5],[64,.5],[65,1],[69,1], [67,1.5],[65,.5],[67,1],[69,1], [65,1.5],[65,.5],[69,1],[72,1], [74,3],
+            [74,1], [72,1.5],[69,.5],[69,1],[65,1], [67,1.5],[65,.5],[67,1],[69,1], [65,1.5],[62,.5],[62,1],[60,1], [65,3],
+            [74,1], [72,1.5],[69,.5],[69,1],[65,1], [67,1.5],[65,.5],[67,1],[74,1], [72,1.5],[69,.5],[69,1],[72,1], [74,3],
+            [74,1], [72,1.5],[69,.5],[69,1],[65,1], [67,1.5],[65,.5],[67,1],[69,1], [65,1.5],[62,.5],[62,1],[60,1], [65,3]
+        ];
+        const CHORDS = { F: [53,57,60], C: [52,55,60], Bb: [53,58,62], Dm: [50,53,57] };
+        const HARMONY = ['F','C','F','Bb', 'F','C','Bb','F'];
+
+        function initMusic(output) {
+            musicBus = audioCtx.createGain();
+            musicBus.gain.value = musicOn ? 0.55 : 0;
+            musicBus.connect(output);
+            const echo = audioCtx.createDelay(1);
+            echo.delayTime.value = BEAT * 0.75;
+            const feedback = audioCtx.createGain();
+            feedback.gain.value = 0.28;
+            musicBus.connect(echo);
+            echo.connect(feedback);
+            feedback.connect(echo);
+            feedback.connect(output);
+            setInterval(scheduleMusic, 80);
+        }
+
+        function tone(midi, when, dur, vol, type = 'sine', attack = 0.01, detune = 0) {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.value = hz(midi);
+            osc.detune.value = detune;
+            g.gain.setValueAtTime(0.0001, when);
+            g.gain.linearRampToValueAtTime(vol, when + attack);
+            g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+            osc.connect(g);
+            g.connect(musicBus);
+            osc.start(when);
+            osc.stop(when + dur + 0.05);
+        }
+
+        const bell = (midi, when, dur) => {
+            tone(midi + 12, when, dur * 1.8, 0.13);
+            tone(midi + 24, when, dur * 0.7, 0.04);
+            tone(midi, when, dur * 1.2, 0.07, 'triangle', 0.02);
+        };
+        const pad = (chord, when, dur, vol) => CHORDS[chord].forEach(n => {
+            tone(n, when, dur, vol, 'triangle', dur * 0.35, -6);
+            tone(n, when, dur, vol, 'triangle', dur * 0.35, 6);
+        });
+
+        function scheduleMusic() {
+            if (!musicBus || audioCtx.state !== 'running' || !isPlaying) return;
+            const finale = currentTime >= T_LAND;
+            if (finale !== musicFinale) { musicFinale = finale; musicStep = 0; musicNext = audioCtx.currentTime; }
+            musicNext = Math.max(musicNext, audioCtx.currentTime);
+
+            while (musicNext < audioCtx.currentTime + 0.25) {
+                if (!finale) {
+                    // Attente : nappe en ré mineur et pulsation discrète
+                    if (musicStep % 4 === 0) pad(currentTime < 8.8 ? 'Dm' : 'Bb', musicNext, BEAT * 4.6, 0.035);
+                    tone(38, musicNext, 0.3, 0.16);
+                    if (currentTime > 5.8) tone([69, 72, 77, 81][musicStep % 4], musicNext + BEAT / 2, 0.7, 0.05);
+                    musicStep++;
+                    musicNext += BEAT;
+                } else {
+                    const index = musicStep % MELODY.length;
+                    const [note, beats] = MELODY[index];
+                    const position = MELODY.slice(0, index).reduce((sum, n) => sum + n[1], 0) - 1; // -1 : anacrouse
+                    for (let b = 0; b < beats; b += 0.5) {
+                        const at = position + b;
+                        if (at < 0 || at % 1 !== 0) continue;
+                        const when = musicNext + b * BEAT;
+                        const bar = Math.floor(at / 4);
+                        const chord = HARMONY[bar % 8];
+                        if (at % 4 === 0) pad(chord, when, BEAT * 4.2, 0.04);
+                        if (at % 2 === 0) tone(CHORDS[chord][0] - (chord === 'C' ? 4 : chord === 'Bb' ? 7 : 12), when, BEAT * 1.8, 0.2);
+                        else playSleigh(when);
+                    }
+                    bell(note, musicNext, beats * BEAT);
+                    musicStep++;
+                    musicNext += beats * BEAT;
+                }
+            }
+        }
+
+        function playSleigh(when) {
+            const src = audioCtx.createBufferSource();
+            src.buffer = noiseBuf;
+            const hp = audioCtx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 7000;
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.07, when);
+            g.gain.exponentialRampToValueAtTime(0.001, when + 0.12);
+            src.connect(hp);
+            hp.connect(g);
+            g.connect(musicBus);
+            src.start(when);
+            src.stop(when + 0.15);
+        }
+
+        function setMusic(enabled) {
+            ensureAudioContext();
+            musicOn = enabled;
+            musicBus.gain.setTargetAtTime(enabled ? 0.55 : 0, audioCtx.currentTime, 0.05);
+            const button = document.getElementById('btn-music');
+            document.getElementById('music-off-line').classList.toggle('hidden', enabled);
+            button.classList.toggle('text-emerald-300', enabled);
+            button.classList.toggle('text-slate-500', !enabled);
+            button.setAttribute('aria-pressed', enabled);
+        }
+
         // --- TEXTURE RONDE POUR LES PARTICULES ---
         const dotTexture = (() => {
             const c = document.createElement('canvas');
@@ -1056,6 +1361,9 @@
             scene.add(points);
             fireworks.push({ points, geo, mat, velocities, age: 0, maxAge: kind === 2 ? 3 : 2.1, gravity: kind === 2 ? 4.5 : 3 });
             playExplosion(pan, kind === 2 || Math.random() < 0.3);
+            skyFlash.color.set(color);
+            skyFlash.position.x = origin.x;
+            skyFlash.intensity = 55;
         }
 
         function removePoints(item) {
@@ -1246,7 +1554,7 @@
         // Menu de partage du téléphone ; à défaut, WhatsApp
         document.getElementById('btn-send-url').addEventListener('click', () => {
             const url = shareUrlOutput.value;
-            const text = '🎉 Bonne Année 2027 ! Une surprise pour toi :';
+            const text = 'Bonne Année 2027 ! Une surprise pour toi :';
             const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`, '_blank', 'noopener');
             if (navigator.share) {
                 navigator.share({ title: 'Bonne Année 2027', text, url })
@@ -1407,7 +1715,7 @@
                 digit7.rotation.z = 0;
             }
             const flash = t >= T_LAND ? Math.exp(-(t - T_LAND) * 3) : 0;
-            digit7.userData.emissiveMat.emissiveIntensity = 2.2 + flash * 4 + Math.sin(t * 4) * 0.2;
+            digit7.userData.emissiveMat.emissiveIntensity = 1.7 + flash * 4 + Math.sin(t * 4) * 0.2;
             digit7.userData.pointLight.intensity = 20 + flash * 60;
 
             const wave = t - T_LAND;
@@ -1420,7 +1728,7 @@
             if (live && previousTime < T_LAND && t >= T_LAND) {
                 triggerSparks(targetX, baseY + 0.1, 0.7, 80);
                 if (audioReady()) playThump(0, 0.9, 120, 30, 0.7);
-                for (let i = 0; i < 7; i++) spawnFirework();
+                for (let i = 0; i < 5; i++) spawnFirework();
                 fireworkTimer = 0.3;
             }
 
@@ -1505,6 +1813,7 @@
             btnSound.classList.toggle('text-amber-300', !enabled);
         }
         btnSound.addEventListener('click', () => setSound(!isSoundEnabled));
+        document.getElementById('btn-music').addEventListener('click', () => setMusic(!musicOn));
         // --- REDIMENSIONNEMENT ---
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
@@ -1536,12 +1845,14 @@
                 fireworkTimer -= step;
                 if (fireworkTimer <= 0) {
                     spawnFirework();
-                    if (Math.random() < 0.35) spawnFirework(); // salves
-                    fireworkTimer = 0.18 + Math.random() * 0.22;
+                    if (Math.random() < 0.2) spawnFirework(); // petite salve
+                    fireworkTimer = 0.4 + Math.random() * 0.35;
                 }
             }
 
             updateSparks(step);
+            skyFlash.intensity *= Math.pow(0.03, step);
+            updateCrowd(clock.elapsedTime, isPlaying && currentTime >= T_LAND);
             updateFireworks(step);
             controls.update();
             composer.render();
@@ -1565,7 +1876,7 @@
                 if (allowed) return start();
                 document.getElementById('loader-spinner').classList.add('hidden');
                 document.getElementById('loader-title').textContent = dynamicNameParam ? `${dynamicNameParam}, une surprise pour toi !` : 'Une surprise pour toi !';
-                document.getElementById('loader-text').textContent = 'Monte le volume 🔊';
+                document.getElementById('loader-text').innerHTML = '<svg class="inline w-4 h-4 mr-1.5 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg>Monte le volume';
                 const button = document.getElementById('btn-start');
                 button.classList.remove('hidden');
                 button.addEventListener('click', start, { once: true });
