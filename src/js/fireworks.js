@@ -3,10 +3,14 @@ const context = canvas.getContext('2d');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const colors = ['#ff4d8d', '#ffd166', '#67e8f9', '#b794f6', '#9cff6e'];
 const particles = [];
+const fireworkSound = document.querySelector('#firework-sound');
+const soundToggle = document.querySelector('#sound-toggle');
 let width = 0;
 let height = 0;
 let nextBurst = 0;
 let animationStarted = false;
+let visualsStarted = false;
+let soundEnabled = soundToggle.getAttribute('aria-pressed') === 'true';
 
 function resizeCanvas() {
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -37,6 +41,34 @@ function createBurst() {
         });
     }
 
+}
+
+function playFireworkSound() {
+    if (!soundEnabled || !animationStarted || !fireworkSound.paused) {
+        return Promise.resolve();
+    }
+
+    return fireworkSound.play().then(() => {
+        soundToggle.setAttribute('aria-label', 'Couper le son');
+    }).catch(error => {
+        if (error.name === 'NotAllowedError') {
+            soundEnabled = false;
+            soundToggle.setAttribute('aria-pressed', 'false');
+            soundToggle.setAttribute('aria-label', 'Autoriser le son');
+            return;
+        }
+
+        console.error('Impossible de lire le son des feux d’artifice.', error);
+    });
+}
+
+function startVisuals() {
+    if (visualsStarted) return;
+
+    visualsStarted = true;
+    createBurst();
+    nextBurst = performance.now() + 1200 + Math.random() * 800;
+    window.requestAnimationFrame(animate);
 }
 
 function animate(timestamp) {
@@ -75,10 +107,20 @@ function startFireworks() {
 
     animationStarted = true;
     document.querySelector('#year').classList.add('zooming');
-    createBurst();
-    nextBurst = performance.now() + 1200 + Math.random() * 800;
-    window.requestAnimationFrame(animate);
+    playFireworkSound().then(startVisuals);
 }
+
+soundToggle.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundToggle.setAttribute('aria-pressed', String(soundEnabled));
+    soundToggle.setAttribute('aria-label', soundEnabled ? 'Couper le son' : 'Activer le son');
+
+    if (soundEnabled && animationStarted) {
+        playFireworkSound();
+    } else if (!soundEnabled) {
+        fireworkSound.pause();
+    }
+});
 
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
