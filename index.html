@@ -1,25 +1,1576 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Happy...</title>
-    <link rel="stylesheet" href="./src/css/style.css">
+    <title>Bonne Année 2027 - Animation 3D Three.js</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #05070d;
+            font-family: 'Inter', sans-serif;
+            color: #f8fafc;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Titre final : lettres qui arrivent en cascade (transform + opacity = fluide) */
+        #final-zoom-text { visibility: hidden; pointer-events: none; }
+        #final-zoom-text.show { visibility: visible; }
+        .title-word { display: inline-block; white-space: nowrap; }
+        .title-letter {
+            display: inline-block;
+            opacity: 0;
+            text-shadow: 0 0 18px rgba(251, 191, 36, 0.55), 0 3px 10px rgba(0, 0, 0, 0.6);
+        }
+        #final-zoom-text.show .title-letter {
+            animation:
+                letter-in 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.25) forwards,
+                letter-float 3s ease-in-out infinite;
+            animation-delay: calc(var(--i) * 45ms), calc(1.6s + var(--i) * 90ms);
+        }
+        @keyframes letter-in {
+            from { opacity: 0; transform: translateY(34px) scale(0.3); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes letter-float { 50% { translate: 0 -5px; } }
+        #final-dynamic-name { opacity: 0; }
+        #final-zoom-text.show #final-dynamic-name { animation: letter-in 0.9s ease-out 0.85s forwards; }
+        body.paused .title-letter, body.paused #final-dynamic-name { animation-play-state: paused !important; }
+
+        /* Police douce pour le message final */
+        .font-soft {
+            font-family: 'Quicksand', 'Inter', sans-serif;
+        }
+
+        /* Appel à l'action « Partager » */
+        #share-wrap.cta #btn-share { animation: cta-pop 1.2s ease-in-out infinite; position: relative; }
+        #share-wrap.cta #btn-share::after {
+            content: ''; position: absolute; inset: 0; border-radius: inherit;
+            background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.85) 50%, transparent 65%) no-repeat;
+            background-size: 250% 100%;
+            animation: cta-shine 1.6s linear infinite; pointer-events: none;
+        }
+        .cta-ring, .cta-bubble, .share-pointer-hand { display: none; pointer-events: none; }
+        #share-wrap.cta .cta-ring {
+            display: block; position: absolute; inset: 0; border-radius: 0.75rem;
+            border: 3px solid #fde047; animation: cta-ring 1.2s ease-out infinite;
+        }
+        #share-wrap.cta .cta-ring + .cta-ring { border-color: #f472b6; animation-delay: 0.6s; }
+        #share-wrap.cta .cta-bubble {
+            display: block; position: absolute; bottom: calc(100% + 18px); right: -6px; white-space: nowrap;
+            padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; color: #1f0a00;
+            background: linear-gradient(90deg, #fde047, #fb923c, #f472b6);
+            box-shadow: 0 0 24px rgba(251, 146, 60, 0.8);
+            animation: cta-bounce 0.9s ease-in-out infinite;
+        }
+        #share-wrap.cta .cta-bubble::after {
+            content: ''; position: absolute; top: 100%; right: 38px;
+            border: 7px solid transparent; border-top-color: #fb923c;
+        }
+        #share-wrap.cta .share-pointer-hand {
+            display: block; animation: cta-tap 1.2s ease-in-out infinite;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+        }
+        @keyframes cta-pop { 0%, 100% { transform: scale(1); box-shadow: 0 0 12px #22d3ee; } 45% { transform: scale(1.14); box-shadow: 0 0 34px #fde047; } }
+        @keyframes cta-shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+        @keyframes cta-ring { from { transform: scale(1); opacity: 1; } to { transform: scale(1.55, 2.1); opacity: 0; } }
+        @keyframes cta-bounce { 50% { transform: translateY(-9px); } }
+        @keyframes cta-tap { 0%, 100% { transform: translate(8px, 10px) rotate(-18deg); } 45% { transform: translate(-4px, -3px) rotate(-18deg) scale(0.88); } }
+
+        /* Spinner de chargement de la scène */
+        #loading-overlay {
+            transition: opacity 0.7s ease, visibility 0.7s ease;
+        }
+        #loading-overlay.hidden-fade {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        @keyframes spin-slow {
+            to { transform: rotate(360deg); }
+        }
+        .loader-ring {
+            animation: spin-slow 1.1s linear infinite;
+        }
+    </style>
+
+    <!-- Import map pour Three.js et ses modules post-processing / contrôles -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
 </head>
 <body>
-    <canvas id="fireworks" aria-hidden="true" tabindex="-1"></canvas>
-    <div id="app">
-        <div id="year"></div>
-        <div class="message">
-            <span id="message">Happy new year</span> <br>
-            <span style="font-size: 12px; color:aquamarine;" id="nom"></span>
+    <!-- Écran de chargement pendant la préparation de la scène -->
+    <div id="loading-overlay" class="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#05070d] px-4 text-center">
+        <div id="loader-spinner" class="relative w-14 h-14 mb-5">
+            <div class="absolute inset-0 rounded-full border-2 border-amber-400/20"></div>
+            <div class="loader-ring absolute inset-0 rounded-full border-2 border-transparent border-t-amber-400 border-r-cyan-400"></div>
         </div>
-        <div class="foot">
-            By claudel
+        <h2 id="loader-title" class="font-soft text-xl sm:text-2xl font-semibold text-amber-100 tracking-wide">
+            Préparation de la scène en cours…
+        </h2>
+        <p id="loader-text" class="mt-2 text-xs sm:text-sm text-slate-400">
+            Veuillez patienter quelques instants, le spectacle 2027 va commencer.
+        </p>
+        <button id="btn-start" class="hidden mt-6 px-8 py-4 rounded-full bg-gradient-to-r from-yellow-300 via-orange-400 to-pink-400 text-slate-950 font-bold text-lg cursor-pointer shadow-lg shadow-orange-500/50 animate-pulse">
+            🎁 Ouvrir ma carte
+        </button>
+    </div>
+
+    <!-- Conteneur WebGL -->
+    <div id="canvas-container" class="w-full h-full"></div>
+
+    <!-- Texte final en zoom : "Bonne Année 2027" + nom dynamique depuis ?name= en dessous -->
+    <div id="final-zoom-container" class="fixed inset-0 flex items-start justify-center pt-6 sm:pt-8 md:pt-10 pointer-events-none z-20 px-4">
+        <div id="final-zoom-text" class="text-center font-soft">
+            <h2 id="final-title" aria-label="Bonne Année 2027" class="text-4xl sm:text-6xl md:text-7xl font-bold tracking-normal leading-tight"></h2>
+            <p id="final-dynamic-name" class="mt-2 sm:mt-3 text-lg sm:text-2xl font-medium tracking-[0.2em] uppercase text-teal-200/95 drop-shadow-[0_2px_12px_rgba(45,212,191,0.4)] hidden"></p>
         </div>
     </div>
 
-    <script src="./src/js/fireworks.js"></script>
-    <script src="./src/js/script.js"></script>
+    <!-- Modale de partage -->
+    <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm px-4">
+        <div class="w-full max-w-md glass-panel rounded-2xl p-5 sm:p-6 border border-white/15 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-white">Partager cette animation</h3>
+                <button id="btn-close-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition cursor-pointer" aria-label="Fermer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label for="share-name-input" class="block text-xs font-medium text-slate-300 mb-1">Nom (affiché sous Bonne Année 2027)</label>
+                    <input id="share-name-input" type="text" placeholder="Ex: Marie" class="w-full px-3 py-2 rounded-xl bg-slate-900/80 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/70 transition">
+                </div>
+
+                <div>
+                    <label for="share-message-input" class="block text-xs font-medium text-slate-300 mb-1">Message (affiché sur la bannière de l'hélico)</label>
+                    <input id="share-message-input" type="text" placeholder="Par défaut : Created by Claudel" class="w-full px-3 py-2 rounded-xl bg-slate-900/80 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/70 transition">
+                </div>
+
+                <div>
+                    <label for="share-url-output" class="block text-xs font-medium text-slate-300 mb-1">Lien généré</label>
+                    <div class="flex items-center gap-2">
+                        <input id="share-url-output" type="text" readonly value="https://hbdhny.vercel.app" class="flex-1 px-3 py-2 rounded-xl bg-slate-950/90 border border-cyan-500/30 text-xs font-mono text-cyan-300 focus:outline-none">
+                        <button id="btn-copy-url" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition cursor-pointer whitespace-nowrap">
+                            Copier
+                        </button>
+                    </div>
+                    <p id="copy-feedback" class="text-[11px] text-emerald-400 mt-1.5 hidden">Lien copié dans le presse-papiers !</p>
+                </div>
+
+                <button id="btn-send-url" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 font-bold text-sm transition cursor-pointer shadow-lg shadow-emerald-500/30">
+                    📤 Envoyer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panneau de contrôle inférieur -->
+    <div class="fixed bottom-5 left-1/2 -translate-x-1/2 w-[92%] max-w-2xl glass-panel rounded-2xl p-3 sm:p-4 z-30">
+        <div class="flex flex-col gap-3">
+            <!-- Barre de progression cliquable -->
+            <div class="flex items-center gap-3">
+                <span id="time-current" class="text-xs font-mono text-slate-300 w-10 text-right">0:00</span>
+                <div id="progress-container" class="relative flex-1 h-2 bg-slate-700/70 rounded-full cursor-pointer overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-cyan-400 rounded-full w-0 transition-[width] duration-75"></div>
+                </div>
+                <span id="time-total" class="text-xs font-mono text-slate-400 w-10">0:26</span>
+            </div>
+
+            <!-- Boutons Lecture / Pause / Rejouer -->
+            <div class="flex items-center justify-center gap-3">
+                <button id="btn-play-pause" title="Pause / Lecture" aria-label="Pause / Lecture" class="p-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-sm flex items-center justify-center transition cursor-pointer shadow-lg shadow-amber-500/20">
+                    <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+                    </svg>
+                    <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    <span id="label-play-pause" class="sr-only">Pause</span>
+                </button>
+
+                <button id="btn-replay" title="Rejouer" aria-label="Rejouer" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-white font-medium text-sm border border-white/10 flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+
+                <button id="btn-reset-cam" title="Réinitialiser la caméra" aria-label="Réinitialiser la caméra" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 font-medium text-sm border border-white/10 hidden sm:flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                </button>
+
+                <button id="btn-sound" title="Activer / Couper le son" aria-label="Activer / Couper le son" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-300 font-medium text-sm border border-amber-400/30 flex items-center justify-center transition cursor-pointer">
+                    <svg id="icon-sound-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                    <svg id="icon-sound-on" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <span id="label-sound" class="sr-only">Son OFF</span>
+                </button>
+
+                <div id="share-wrap" class="relative inline-flex items-center">
+                    <span class="cta-ring"></span><span class="cta-ring"></span>
+                    <span class="cta-bubble">🎁 Envoie tes vœux !</span>
+                    <button id="btn-share" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500/90 to-teal-400/90 hover:from-cyan-400 hover:to-teal-300 text-slate-950 font-semibold text-sm flex items-center gap-2 transition cursor-pointer shadow-lg shadow-cyan-500/25">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                        </svg>
+                        <span>Partager</span>
+                    </button>
+                    <!-- Curseur main style macOS incitant au clic (affiché à la fin de l'animation) -->
+                    <span id="share-pointer" class="share-pointer-hand select-none absolute -bottom-5 -right-3 z-10 leading-none" aria-hidden="true">
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="white" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round">
+                            <path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V10m0-1a1.5 1.5 0 0 1 3 0v2.5m0-.5a1.5 1.5 0 0 1 3 0v3.5a6.5 6.5 0 0 1-6.5 6.5H13a6 6 0 0 1-5.2-3l-2.6-4.5a1.5 1.5 0 0 1 2.4-1.8L9 13.5"/>
+                        </svg>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+        import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+        import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+        // --- CONFIGURATION DE BASE & SCÈNE ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x04070e);
+        scene.fog = new THREE.FogExp2(0x060b16, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 250);
+        const defaultCamPos = new THREE.Vector3(0, 8.5, 56);
+        const defaultTarget = new THREE.Vector3(0, 3.6, 0);
+        camera.position.copy(defaultCamPos);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
+
+        // Contrôles caméra orbitaux
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.copy(defaultTarget);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.04;
+        controls.minDistance = 14;
+        controls.maxDistance = 65;
+        controls.update();
+
+        // Post-processing : UnrealBloomPass pour l'effet lumineux réaliste
+        const composer = new EffectComposer(renderer);
+        const renderPass = new RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            0.62, // force du bloom ajustée pour garder un rendu propre
+            0.42, // rayon
+            0.35  // seuil relevé pour faire briller surtout le 7 et les feux d'artifice
+        );
+        composer.addPass(bloomPass);
+
+        const outputPass = new OutputPass();
+        composer.addPass(outputPass);
+
+        // --- ÉCLAIRAGE ---
+        const hemiLight = new THREE.HemisphereLight(0x4b6cb7, 0x0b0f19, 0.6);
+        scene.add(hemiLight);
+
+        const moonLight = new THREE.DirectionalLight(0x90b4ff, 0.85);
+        moonLight.position.set(-15, 25, 18);
+        moonLight.castShadow = true;
+        moonLight.shadow.mapSize.set(2048, 2048);
+        moonLight.shadow.camera.near = 1;
+        moonLight.shadow.camera.far = 70;
+        moonLight.shadow.camera.left = -22;
+        moonLight.shadow.camera.right = 22;
+        moonLight.shadow.camera.top = 18;
+        moonLight.shadow.camera.bottom = -10;
+        scene.add(moonLight);
+
+        // --- SOL RÉFLÉCHISSANT & PLAZA ---
+        const floorGeo = new THREE.PlaneGeometry(180, 180);
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: 0x0b101b,
+            roughness: 0.16,
+            metalness: 0.82
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Grille subtile lumineuse sur la plaza
+        const gridHelper = new THREE.GridHelper(120, 60, 0x1e293b, 0x101827);
+        gridHelper.position.y = 0.01;
+        scene.add(gridHelper);
+
+        // Socle / estrade monumentale sous les chiffres
+        const plinthGeo = new THREE.BoxGeometry(20, 0.6, 5.2);
+        const plinthMat = new THREE.MeshStandardMaterial({
+            color: 0x111827,
+            roughness: 0.25,
+            metalness: 0.85
+        });
+        const plinth = new THREE.Mesh(plinthGeo, plinthMat);
+        plinth.position.set(0, 0.3, 0);
+        plinth.receiveShadow = true;
+        plinth.castShadow = true;
+        scene.add(plinth);
+
+        // Liseré LED autour du socle
+        const ledStripGeo = new THREE.BoxGeometry(20.1, 0.08, 5.3);
+        const ledStripMat = new THREE.MeshStandardMaterial({
+            color: 0xffd166,
+            emissive: 0xffb703,
+            emissiveIntensity: 1.6
+        });
+        const ledStrip = new THREE.Mesh(ledStripGeo, ledStripMat);
+        ledStrip.position.set(0, 0.58, 0);
+        scene.add(ledStrip);
+
+        // Signature "By claudel" en vrai texte 3D extrudé, très petit, sur la face avant droite de la plateforme
+        const fontLoader = new FontLoader();
+        fontLoader.load(
+            'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json',
+            (font) => {
+                const textGeo = new TextGeometry('By claudel', {
+                    font: font,
+                    size: 0.24,       // très petite taille adaptée à la hauteur du socle (0.6)
+                    height: 0.06,     // épaisseur 3D
+                    curveSegments: 8,
+                    bevelEnabled: true,
+                    bevelThickness: 0.012,
+                    bevelSize: 0.008,
+                    bevelSegments: 2
+                });
+                textGeo.computeBoundingBox();
+                const bb = textGeo.boundingBox;
+                const textWidth = bb.max.x - bb.min.x;
+                const textHeight = bb.max.y - bb.min.y;
+
+                const sig3DMat = new THREE.MeshStandardMaterial({
+                    color: 0x5eead4,
+                    emissive: 0x00ffff,
+                    emissiveIntensity: 0.22, // aqua discret, pas trop lumineux
+                    roughness: 0.4,
+                    metalness: 0.5
+                });
+
+                const sig3DMesh = new THREE.Mesh(textGeo, sig3DMat);
+                // Positionné en bas à droite sur la face avant du socle (plinth: x de -10 à 10, z = 2.6, y de 0 à 0.6)
+                sig3DMesh.position.set(
+                    9.6 - textWidth,
+                    0.3 - textHeight / 2,
+                    2.61
+                );
+                sig3DMesh.castShadow = true;
+                scene.add(sig3DMesh);
+            }
+        );
+
+        // --- CRÉATION DES CHIFFRES MONUMENTAUX ---
+        function createMonumentDigit(segments, emissiveColor, separateSegments = false) {
+            const segMats = [];
+            const group = new THREE.Group();
+            const metalMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                roughness: 0.25,
+                metalness: 0.85
+            });
+            const emissiveMat = new THREE.MeshStandardMaterial({
+                color: emissiveColor,
+                emissive: emissiveColor,
+                emissiveIntensity: 2.2,
+                roughness: 0.2,
+                metalness: 0.1
+            });
+
+            // Anneau de levage sur le dessus (pratique pour l'accrochage de l'hélicoptère)
+            const hookRingGeo = new THREE.TorusGeometry(0.32, 0.08, 12, 24);
+            const hookRing = new THREE.Mesh(hookRingGeo, metalMat);
+            hookRing.position.set(0, 6.2, 0);
+            group.add(hookRing);
+
+            // Dimensions d'un chiffre : largeur ~3.2, hauteur ~5.8, profondeur ~1.1
+            const depth = 1.0;
+            const glowDepth = 1.12;
+            const thickness = 0.72;
+            const glowThickness = 0.42;
+
+            segments.forEach(([x, y, w, h]) => {
+                // Corps métallique principal
+                const bodyGeo = new THREE.BoxGeometry(w, h, depth);
+                const bodyMesh = new THREE.Mesh(bodyGeo, metalMat);
+                bodyMesh.position.set(x, y, 0);
+                bodyMesh.castShadow = true;
+                bodyMesh.receiveShadow = true;
+                group.add(bodyMesh);
+
+                // Panneau lumineux incrusté à l'avant et à l'arrière
+                const gw = w === thickness ? glowThickness : Math.max(0.2, w - 0.28);
+                const gh = h === thickness ? glowThickness : Math.max(0.2, h - 0.28);
+                const glowGeo = new THREE.BoxGeometry(gw, gh, glowDepth);
+                const segMat = separateSegments ? emissiveMat.clone() : emissiveMat;
+                segMats.push(segMat);
+                const glowMesh = new THREE.Mesh(glowGeo, segMat);
+                glowMesh.position.set(x, y, 0);
+                group.add(glowMesh);
+            });
+
+            // Lumière locale émise par le chiffre vers le sol
+            const pointLight = new THREE.PointLight(emissiveColor, 18, 14, 1.8);
+            pointLight.position.set(0, 2.8, 1.4);
+            group.add(pointLight);
+
+            group.userData = {
+                emissiveMat,
+                segMats,
+                pointLight,
+                baseIntensity: 2.2,
+                baseLightIntensity: 18
+            };
+
+            return group;
+        }
+
+        const T = 0.72; // épaisseur des segments
+        // Définitions géométriques des chiffres 2, 0, 6, 7 (centrés sur X, base exacte à Y=0)
+        const digitDefs = {
+            '2': [
+                [0, 5.44, 3.2, T],       // Haut
+                [1.24, 4.18, T, 2.1],    // Haut droite
+                [0, 2.9, 3.2, T],        // Milieu
+                [-1.24, 1.62, T, 2.1],   // Bas gauche
+                [0, 0.36, 3.2, T]        // Bas
+            ],
+            '0': [
+                [0, 5.44, 3.2, T],       // Haut
+                [0, 0.36, 3.2, T],       // Bas
+                [-1.24, 2.9, T, 4.6],    // Gauche
+                [1.24, 2.9, T, 4.6]      // Droite
+            ],
+            '6': [
+                [0, 5.44, 3.2, T],       // Haut
+                [-1.24, 2.9, T, 4.6],    // Gauche
+                [0, 2.9, 3.2, T],        // Milieu
+                [1.24, 1.62, T, 2.1],    // Bas droite
+                [0, 0.36, 3.2, T]        // Bas
+            ],
+            '7': [
+                [0, 5.44, 3.2, T],       // Haut
+                [1.24, 2.9, T, 5.8]      // Droite (descend jusqu'à Y = 0.0 pour toucher la plateforme)
+            ]
+        };
+
+        // Création des chiffres et alignement précis sur la plateforme via Box3
+        const xPositions = [-6.0, -2.0, 2.0, 6.0];
+        const plinthTopY = 0.6; // surface supérieure du socle (plinth height 0.6, center 0.3)
+
+        const digit2a = createMonumentDigit(digitDefs['2'], 0xffc857);
+        const digit0 = createMonumentDigit(digitDefs['0'], 0xffc857);
+        const digit2b = createMonumentDigit(digitDefs['2'], 0xffc857);
+        const digit6 = createMonumentDigit(digitDefs['6'], 0xffc857, true);
+        const digit7 = createMonumentDigit(digitDefs['7'], 0x38bdf8);
+
+        function alignDigitToPlinth(digit) {
+            digit.position.y = 0;
+            digit.updateMatrixWorld(true);
+            const box = new THREE.Box3().setFromObject(digit);
+            return plinthTopY - box.min.y;
+        }
+
+        const baseY2a = alignDigitToPlinth(digit2a);
+        const baseY0 = alignDigitToPlinth(digit0);
+        const baseY2b = alignDigitToPlinth(digit2b);
+        const baseY6 = alignDigitToPlinth(digit6);
+        const baseY7 = alignDigitToPlinth(digit7);
+        const baseY = baseY7;
+
+        digit2a.position.set(xPositions[0], baseY2a, 0);
+        digit0.position.set(xPositions[1], baseY0, 0);
+        digit2b.position.set(xPositions[2], baseY2b, 0);
+        digit6.position.set(xPositions[3], baseY6, 0);
+        digit7.position.set(xPositions[3], baseY7, 0);
+        digit7.visible = false;
+
+        scene.add(digit2a, digit0, digit2b, digit6, digit7);
+
+        // --- HÉLICOPTÈRE (nez vers -X, sens du vol) ---
+        const heliMat = new THREE.MeshStandardMaterial({ color: 0xc81e2c, metalness: 0.55, roughness: 0.28, emissive: 0x3b0508, emissiveIntensity: 0.6 });
+        const heliTrimMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.5, roughness: 0.3, emissive: 0x334155, emissiveIntensity: 0.4 });
+        const heliDarkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.3, emissive: 0x111827 });
+        const heliAccentMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.4, roughness: 0.3, emissive: 0xf59e0b, emissiveIntensity: 0.35 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, metalness: 0.9, roughness: 0.06, emissive: 0x0c4a6e, emissiveIntensity: 0.6 });
+        const discMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false });
+
+        const heliGroup = new THREE.Group();
+
+        function addPart(parent, geometry, material, x, y, z) {
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = material !== discMat;
+            parent.add(mesh);
+            return mesh;
+        }
+        // Tube entre deux points (poutre, patins, jambes)
+        function addTube(points, radius, material) {
+            const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+            return addPart(heliGroup, new THREE.TubeGeometry(curve, 24, radius, 8), material, 0, 0, 0);
+        }
+
+        const heliFillLight = new THREE.PointLight(0xe0f2fe, 14, 16);
+        heliFillLight.position.set(-1, 1.5, 4);
+        heliGroup.add(heliFillLight);
+
+        // Cabine arrondie, nez vitré, bande décorative
+        addPart(heliGroup, new THREE.SphereGeometry(1, 32, 24), heliMat, -0.4, 0, 0).scale.set(2.3, 1.15, 1.05);
+        addPart(heliGroup, new THREE.SphereGeometry(1, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.6), glassMat, -1.65, 0.17, 0).scale.set(1.2, 0.86, 0.96);
+        addPart(heliGroup, new THREE.TorusGeometry(1, 0.045, 8, 48), heliTrimMat, -0.4, -0.25, 0).rotation.x = Math.PI / 2;
+        heliGroup.children[heliGroup.children.length - 1].scale.set(2.25, 1.03, 1);
+        [-1, 1].forEach(side => [-0.3, 0.6].forEach(x => {
+            addPart(heliGroup, new THREE.SphereGeometry(0.34, 16, 12), glassMat, x, 0.22, side * 0.93).scale.set(1.1, 0.9, 0.3);
+        }));
+
+        // Capot moteur, tuyère, mât
+        addPart(heliGroup, new THREE.CapsuleGeometry(0.5, 1.5, 8, 20), heliTrimMat, 0.1, 0.95, 0).rotation.z = Math.PI / 2;
+        addPart(heliGroup, new THREE.CylinderGeometry(0.2, 0.25, 0.6, 16), heliDarkMat, 1.45, 1.05, 0).rotation.z = Math.PI / 2;
+        addPart(heliGroup, new THREE.CylinderGeometry(0.12, 0.17, 0.65, 12), heliDarkMat, -0.1, 1.55, 0);
+
+        // Poutre de queue effilée, dérive en flèche, stabilisateur
+        const boom = addPart(heliGroup, new THREE.CylinderGeometry(0.14, 0.48, 4.6, 20), heliMat, 3.6, 0.3, 0);
+        boom.rotation.z = -Math.PI / 2 + 0.05;
+        const finShape = new THREE.Shape();
+        finShape.moveTo(0, 0); finShape.lineTo(0.75, 0); finShape.lineTo(1.35, 1.55); finShape.lineTo(0.85, 1.55); finShape.lineTo(0, 0);
+        addPart(heliGroup, new THREE.ExtrudeGeometry(finShape, { depth: 0.1, bevelEnabled: false }), heliTrimMat, 5.1, 0.35, -0.05);
+        addPart(heliGroup, new THREE.BoxGeometry(0.55, 0.07, 2.2), heliMat, 4.6, 0.36, 0);
+        [-1.1, 1.1].forEach(z => addPart(heliGroup, new THREE.BoxGeometry(0.65, 0.6, 0.07), heliTrimMat, 4.65, 0.4, z));
+
+        // Patins recourbés et leurs jambes
+        [-1, 1].forEach(side => {
+            addTube([[-2.55, -1.1, side * 1.05], [-2.0, -1.55, side * 1.05], [-0.5, -1.6, side * 1.05], [1.6, -1.6, side * 1.05]], 0.085, heliDarkMat);
+            [-1.3, 0.7].forEach(x => addTube([[x, -0.8, side * 0.6], [x, -1.6, side * 1.05]], 0.07, heliDarkMat));
+        });
+
+        // Rotor principal : 4 pales fines + disque de flou
+        const mainRotorHub = new THREE.Group();
+        mainRotorHub.name = 'mainRotor';
+        mainRotorHub.position.set(-0.1, 1.95, 0);
+        addPart(mainRotorHub, new THREE.CylinderGeometry(0.26, 0.26, 0.18, 16), heliDarkMat, 0, 0, 0);
+        for (let i = 0; i < 4; i++) {
+            const arm = new THREE.Group();
+            arm.rotation.y = (i * Math.PI) / 2;
+            const blade = addPart(arm, new THREE.BoxGeometry(4.3, 0.035, 0.26), heliDarkMat, 2.3, -0.04, 0);
+            blade.rotation.z = -0.025;
+            addPart(arm, new THREE.BoxGeometry(0.4, 0.045, 0.27), heliAccentMat, 4.3, -0.09, 0);
+            mainRotorHub.add(arm);
+        }
+        addPart(mainRotorHub, new THREE.CircleGeometry(4.5, 48), discMat, 0, -0.04, 0).rotation.x = -Math.PI / 2;
+        heliGroup.add(mainRotorHub);
+
+        // Rotor de queue
+        const tailRotorHub = new THREE.Group();
+        tailRotorHub.name = 'tailRotor';
+        tailRotorHub.position.set(5.85, 0.75, 0.22);
+        for (let i = 0; i < 2; i++) {
+            addPart(tailRotorHub, new THREE.BoxGeometry(1.7, 0.12, 0.035), heliDarkMat, 0, 0, 0).rotation.z = (i * Math.PI) / 2;
+        }
+        addPart(tailRotorHub, new THREE.CircleGeometry(0.85, 24), discMat, 0, 0, 0);
+        heliGroup.add(tailRotorHub);
+
+        // Feux de navigation
+        const navRed = addPart(heliGroup, new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff2a2a }), -0.2, -0.1, 1.06);
+        const navGreen = addPart(heliGroup, new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }), -0.2, -0.1, -1.06);
+
+        const beaconLight = new THREE.PointLight(0xff2a2a, 6, 8);
+        beaconLight.position.set(5.9, 2.0, 0);
+        heliGroup.add(beaconLight);
+
+        // Projecteur pointant vers le bas
+        const spotLight = new THREE.SpotLight(0xfffbeb, 60, 35, Math.PI / 6, 0.5, 1.2);
+        spotLight.position.set(-1.5, -0.6, 0);
+        const spotTarget = new THREE.Object3D();
+        spotTarget.position.set(-1.5, -18, 0);
+        heliGroup.add(spotLight);
+        heliGroup.add(spotTarget);
+        spotLight.target = spotTarget;
+
+        // Cône volumétrique simulant le faisceau du projecteur
+        const beamGeo = new THREE.ConeGeometry(4.5, 16, 24, 1, true);
+        const beamMat = new THREE.MeshBasicMaterial({
+            color: 0xfef3c7,
+            transparent: true,
+            opacity: 0.06,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const beamCone = new THREE.Mesh(beamGeo, beamMat);
+        beamCone.position.set(-1.5, -8.5, 0);
+        heliGroup.add(beamCone);
+
+        // Câble et crochet de levage (dynamique)
+        const cableGeo = new THREE.CylinderGeometry(0.045, 0.045, 1, 8);
+        const cableMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.25 });
+        const cableMesh = new THREE.Mesh(cableGeo, cableMat);
+        const cablePivot = new THREE.Group();
+        cablePivot.position.set(0, -1.2, 0);
+        heliGroup.add(cablePivot);
+        cablePivot.add(cableMesh);
+
+        const hookMesh = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 10, 20, Math.PI * 1.4), heliAccentMat);
+        hookMesh.rotation.z = Math.PI * 0.8;
+        cablePivot.add(hookMesh);
+
+        heliGroup.position.set(38, 15, 0);
+        scene.add(heliGroup);
+
+        function setCableLength(len) {
+            const clamped = Math.max(0.2, len);
+            cableMesh.scale.y = clamped;
+            cableMesh.position.set(0, -clamped / 2, 0);
+            hookMesh.position.set(0, -clamped - 0.15, 0);
+        }
+        setCableLength(1.5);
+
+        // --- DEUXIÈME HÉLICOPTÈRE AVEC BANNIÈRE ONDULANTE ---
+        const bannerHeliGroup = heliGroup.clone();
+        const bannerHeliMainRotor = bannerHeliGroup.getObjectByName('mainRotor');
+        const bannerHeliTailRotor = bannerHeliGroup.getObjectByName('tailRotor');
+        // On retire lumières, faisceau, câble et crochet du clone
+        [...bannerHeliGroup.children].forEach(child => {
+            const type = child.geometry && child.geometry.type;
+            if (child.isLight || child === cablePivot || type === 'ConeGeometry') {
+                bannerHeliGroup.remove(child);
+            }
+        });
+
+        // Création de la texture Canvas 2D haute résolution pour la bannière
+        const urlParamsInitial = new URLSearchParams(window.location.search);
+        const bannerParamMessage = (urlParamsInitial.get('message') || '').trim() || 'Created by Claudel';
+
+        function createBannerTexture(bannerText) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1536;
+            canvas.height = 384;
+            const ctx = canvas.getContext('2d');
+
+            // Fond sombre dégradé festif
+            const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+            grad.addColorStop(0, '#0f172a');
+            grad.addColorStop(0.5, '#1e3a8a');
+            grad.addColorStop(1, '#0f172a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Bordure dorée lumineuse
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+
+            // Texte principal dynamique (par défaut "Created by Claudel")
+            const safeText = bannerText || 'Created by Claudel';
+            let fontSize = 130;
+            do {
+                ctx.font = `700 ${fontSize}px Quicksand, Inter, sans-serif`;
+                fontSize -= 4;
+            } while (ctx.measureText(safeText).width > canvas.width - 140 && fontSize > 40);
+            ctx.fillStyle = '#fef08a';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 28;
+            ctx.fillText(safeText, canvas.width / 2, canvas.height / 2 - 12);
+
+            // Mention copyright en bas à droite de la bannière
+            ctx.font = '600 38px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.shadowColor = 'rgba(0, 255, 255, 0.35)';
+            ctx.shadowBlur = 8;
+            ctx.fillStyle = '#5eead4';
+            ctx.fillText('Copyright tous droits réservés', canvas.width - 48, canvas.height - 26);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
+            return texture;
+        }
+
+        const bannerTexture = createBannerTexture(bannerParamMessage);
+        const bannerGeo = new THREE.PlaneGeometry(16, 4, 24, 6);
+        const bannerBasePositions = new Float32Array(bannerGeo.attributes.position.array);
+        const bannerMat = new THREE.MeshBasicMaterial({
+            map: bannerTexture,
+            side: THREE.DoubleSide
+        });
+        const bannerMesh = new THREE.Mesh(bannerGeo, bannerMat);
+        bannerMesh.position.set(16.5, -0.5, 0);
+        bannerHeliGroup.add(bannerMesh);
+
+        // Câble de traction reliant le 2e hélicoptère à la bannière
+        const bannerCableGeo = new THREE.CylinderGeometry(0.04, 0.04, 4.5, 8);
+        const bannerCableMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.25 });
+        const bannerCable = new THREE.Mesh(bannerCableGeo, bannerCableMat);
+        bannerCable.rotation.z = Math.PI / 2;
+        bannerCable.position.set(6.5, -0.2, 0);
+        bannerHeliGroup.add(bannerCable);
+
+        bannerHeliGroup.visible = false;
+        scene.add(bannerHeliGroup);
+
+        // --- SYSTÈME AUDIO WEB AUDIO API (synthèse : feux, hélicoptères, panne électrique) ---
+        let audioCtx = null;
+        let isSoundEnabled = false;
+        let master, reverbSend, noiseBuf, crackleBuf, rotorBuf, buzz;
+        const rotorVoices = [];
+
+        function makeBuffer(seconds, fill, channels = 1) {
+            const sr = audioCtx.sampleRate;
+            const buf = audioCtx.createBuffer(channels, Math.floor(sr * seconds), sr);
+            for (let c = 0; c < channels; c++) fill(buf.getChannelData(c), sr);
+            return buf;
+        }
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const comp = audioCtx.createDynamicsCompressor();
+                comp.threshold.value = -14;
+                comp.ratio.value = 6;
+                comp.connect(audioCtx.destination);
+                master = audioCtx.createGain();
+                master.connect(comp);
+
+                // Écho d'extérieur (réverbération générée)
+                const reverb = audioCtx.createConvolver();
+                reverb.buffer = makeBuffer(2.8, (d, sr) => {
+                    let lp = 0;
+                    for (let i = 0; i < d.length; i++) {
+                        lp += 0.25 * ((Math.random() * 2 - 1) - lp);
+                        d[i] = lp * Math.pow(1 - i / d.length, 3) * (i > sr * 0.09 ? 1 : 0);
+                    }
+                }, 2);
+                reverbSend = audioCtx.createGain();
+                reverbSend.gain.value = 0.55;
+                reverbSend.connect(reverb);
+                reverb.connect(master);
+
+                noiseBuf = makeBuffer(2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
+
+                // Crépitement : des dizaines de petits claquements secs
+                crackleBuf = makeBuffer(1.8, (d, sr) => {
+                    for (let n = 0; n < 170; n++) {
+                        const t = Math.pow(Math.random(), 1.4) * 1.7;
+                        const start = Math.floor(t * sr);
+                        const amp = (0.3 + Math.random() * 0.7) * (1 - t / 1.8);
+                        for (let i = 0; i < sr * 0.006 && start + i < d.length; i++) {
+                            d[start + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / (sr * 0.0011));
+                        }
+                    }
+                });
+
+                // Rotor : boucle de 2 s, 26 battements de pales (« tchop-tchop »)
+                rotorBuf = makeBuffer(2, (d, sr) => {
+                    let lp = 0;
+                    for (let i = 0; i < d.length; i++) {
+                        const t = i / sr;
+                        const p = (t * 13) % 1;
+                        const env = Math.min(1, p * 40) * Math.exp(-p * 7);
+                        lp += 0.09 * ((Math.random() * 2 - 1) - lp);
+                        d[i] = lp * (env * 2.6 + 0.22) + Math.sin(2 * Math.PI * 55 * t) * env * 0.55;
+                    }
+                });
+
+                for (let v = 0; v < 2; v++) {
+                    const src = audioCtx.createBufferSource();
+                    src.buffer = rotorBuf;
+                    src.loop = true;
+                    const gain = audioCtx.createGain();
+                    gain.gain.value = 0;
+                    const pan = audioCtx.createStereoPanner();
+                    const turbine = audioCtx.createOscillator();
+                    turbine.frequency.value = v ? 1480 : 1720;
+                    const turbineGain = audioCtx.createGain();
+                    turbineGain.gain.value = 0.018;
+                    src.connect(gain);
+                    turbine.connect(turbineGain);
+                    turbineGain.connect(gain);
+                    gain.connect(pan);
+                    pan.connect(master);
+                    src.start(0, v * 0.04);
+                    turbine.start();
+                    rotorVoices.push({ src, gain, pan });
+                }
+
+                // Grésillement électrique du 6 en panne
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.value = 100;
+                const hp = audioCtx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.value = 600;
+                buzz = audioCtx.createGain();
+                buzz.gain.value = 0;
+                osc.connect(hp);
+                hp.connect(buzz);
+                buzz.connect(master);
+                osc.start();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        const audioReady = () => isSoundEnabled && audioCtx && audioCtx.state === 'running';
+
+        // Joue un tampon filtré avec enveloppe, panoramique et écho
+        function playNoise(buffer, { when = 0, dur = 0.5, type = 'lowpass', freq = 1000, freqEnd = null, q = 0.7, vol = 0.3, pan = 0, attack = 0.004, wet = true }) {
+            const t = audioCtx.currentTime + when;
+            const src = audioCtx.createBufferSource();
+            src.buffer = buffer;
+            const f = audioCtx.createBiquadFilter();
+            f.type = type;
+            f.Q.value = q;
+            f.frequency.setValueAtTime(freq, t);
+            if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol, t + attack);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            const p = audioCtx.createStereoPanner();
+            p.pan.value = pan;
+            src.connect(f);
+            f.connect(g);
+            g.connect(p);
+            p.connect(master);
+            if (wet) p.connect(reverbSend);
+            src.start(t);
+            src.stop(t + dur + 0.05);
+        }
+
+        function playThump(when, vol, from, to, dur) {
+            const t = audioCtx.currentTime + when;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.frequency.setValueAtTime(from, t);
+            osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+            g.gain.setValueAtTime(vol, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(g);
+            g.connect(master);
+            g.connect(reverbSend);
+            osc.start(t);
+            osc.stop(t + dur + 0.05);
+        }
+
+        // Montée de la fusée : départ sourd puis sifflement soufflé
+        function playLaunch(pan, dur) {
+            if (!audioReady()) return;
+            playThump(0, 0.18, 160, 55, 0.18);
+            playNoise(noiseBuf, { dur, type: 'bandpass', freq: 900 + Math.random() * 300, freqEnd: 3200, q: 9, vol: 0.16, pan, attack: 0.15 });
+        }
+
+        // Explosion : claquement sec, grondement grave, puis crépitement
+        function playExplosion(pan, crackling) {
+            if (!audioReady()) return;
+            const d = 0.07 + Math.random() * 0.12; // le son arrive après la lumière
+            playNoise(noiseBuf, { when: d, dur: 0.12, type: 'highpass', freq: 1200, vol: 0.45, pan, attack: 0.001 });
+            playNoise(noiseBuf, { when: d, dur: 1.5, freq: 1500, freqEnd: 90, vol: 0.55, pan });
+            playThump(d, 0.5, 95 + Math.random() * 30, 32, 0.6);
+            if (crackling) playNoise(crackleBuf, { when: d + 0.35, dur: 1.7, type: 'highpass', freq: 2000, vol: 0.5, pan, attack: 0.05 });
+        }
+
+        function playZap(strength) {
+            if (!audioReady()) return;
+            playNoise(crackleBuf, { dur: 0.16, type: 'highpass', freq: 2600, vol: 0.6 * strength, pan: 0.25, wet: false });
+            playNoise(noiseBuf, { dur: 0.07, type: 'bandpass', freq: 4200, q: 2, vol: 0.3 * strength, pan: 0.25, wet: false });
+        }
+
+        // Volume, position stéréo et effet Doppler des deux hélicoptères
+        function updateRotorAudio(voice, x, present) {
+            if (!voice) return;
+            const now = audioCtx.currentTime;
+            const range = offX + 12;
+            const near = present ? Math.max(0, 1 - Math.abs(x) / range) : 0;
+            const vx = x - (voice.lastX ?? x);
+            voice.lastX = x;
+            voice.gain.gain.setTargetAtTime(Math.pow(near, 1.3) * 0.85, now, 0.08);
+            voice.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, x / 30)), now, 0.08);
+            const doppler = Math.abs(vx) < 5 ? -Math.sign(x) * vx * 0.12 : 0;
+            voice.src.playbackRate.setTargetAtTime(1 + Math.max(-0.08, Math.min(0.08, doppler)), now, 0.15);
+        }
+
+        // --- TEXTURE RONDE POUR LES PARTICULES ---
+        const dotTexture = (() => {
+            const c = document.createElement('canvas');
+            c.width = c.height = 64;
+            const g = c.getContext('2d');
+            const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+            r.addColorStop(0, 'rgba(255,255,255,1)');
+            r.addColorStop(0.35, 'rgba(255,255,255,0.9)');
+            r.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = r;
+            g.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(c);
+        })();
+
+        // --- ÉTINCELLES (PANNE DU 6) : traînées incandescentes avec gravité et rebonds ---
+        const sparkCount = 260;
+        const sparkGeo = new THREE.BufferGeometry();
+        const sparkPos = new Float32Array(sparkCount * 6);
+        const sparkCol = new Float32Array(sparkCount * 6);
+        const sparks = Array.from({ length: sparkCount }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1 }));
+        sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+        sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+        const sparkLines = new THREE.LineSegments(sparkGeo, new THREE.LineBasicMaterial({
+            vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        sparkLines.frustumCulled = false;
+        scene.add(sparkLines);
+        const sparkLight = new THREE.PointLight(0xbfe3ff, 0, 12, 1.6); // flash d'arc électrique
+        scene.add(sparkLight);
+        let sparkCursor = 0;
+
+        // Points de rupture du 6 (jonctions des segments)
+        const breakPoints = [[-1.24, 5.44], [-1.24, 2.9], [1.24, 2.6]];
+
+        function triggerSparks(x, y, z, count) {
+            for (let n = 0; n < count; n++) {
+                const s = sparks[sparkCursor = (sparkCursor + 1) % sparkCount];
+                s.p.set(x, y, z);
+                s.v.set((Math.random() - 0.5) * 9, Math.random() * 6 - 1, Math.random() * 5);
+                s.life = s.max = 0.35 + Math.random() * 0.9;
+            }
+            sparkLight.position.set(x, y, z + 0.8);
+            sparkLight.intensity = 45;
+        }
+
+        function updateSparks(dt) {
+            sparkLight.intensity *= Math.pow(0.000002, dt);
+            for (let i = 0; i < sparkCount; i++) {
+                const s = sparks[i];
+                const k = i * 6;
+                if (s.life <= 0) { sparkCol.fill(0, k, k + 6); continue; }
+                s.life -= dt;
+                s.v.y -= 16 * dt;
+                s.p.addScaledVector(s.v, dt);
+                const ground = Math.abs(s.p.x) < 10 && Math.abs(s.p.z) < 2.6 ? 0.62 : 0.03;
+                if (s.p.y < ground) { s.p.y = ground; s.v.y *= -0.4; s.v.x *= 0.7; s.v.z *= 0.7; }
+                const heat = Math.max(0, s.life / s.max); // blanc → jaune → rouge
+                sparkPos.set([s.p.x, s.p.y, s.p.z, s.p.x - s.v.x * 0.035, s.p.y - s.v.y * 0.035, s.p.z - s.v.z * 0.035], k);
+                sparkCol.set([heat * 2, heat * heat * 1.7, heat * heat * heat * 1.2, heat * 0.8, heat * 0.2, 0], k);
+            }
+            sparkGeo.attributes.position.needsUpdate = true;
+            sparkGeo.attributes.color.needsUpdate = true;
+        }
+
+        // --- FEU D'ARTIFICE : fusée qui monte puis explosion ---
+        const rockets = [];
+        const fireworks = [];
+        const fwColors = [0xffc857, 0x38bdf8, 0xf43f5e, 0xa855f7, 0x4ade80, 0xfef08a];
+
+        function pointsMaterial(color, size) {
+            return new THREE.PointsMaterial({
+                color, size, map: dotTexture, transparent: true,
+                blending: THREE.AdditiveBlending, depthWrite: false
+            });
+        }
+
+        function spawnFirework() {
+            const spread = Math.min(30, Math.max(14, offX * 0.8));
+            const target = new THREE.Vector3(
+                (Math.random() - 0.5) * spread,
+                11 + Math.random() * 9,
+                -10 - Math.random() * 14
+            );
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(14 * 3), 3));
+            const points = new THREE.Points(geo, pointsMaterial(0xffdd99, 0.45));
+            points.frustumCulled = false;
+            scene.add(points);
+            const dur = 0.7 + Math.random() * 0.25;
+            const pan = Math.max(-1, Math.min(1, target.x / 16));
+            rockets.push({ points, geo, target, age: 0, dur, pan });
+            playLaunch(pan, dur);
+        }
+
+        function explode(origin, pan) {
+            const kind = Math.floor(Math.random() * 3); // 0 pivoine, 1 anneau, 2 saule crépitant
+            const count = kind === 1 ? 90 : 170;
+            const positions = new Float32Array(count * 3);
+            const velocities = [];
+            const tilt = Math.random() * 1.2;
+            for (let i = 0; i < count; i++) {
+                positions.set([origin.x, origin.y, origin.z], i * 3);
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                const speed = 5 + Math.random() * 5;
+                const v = kind === 1
+                    ? new THREE.Vector3(Math.cos(theta) * 9, Math.sin(theta) * 9, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), tilt)
+                    : new THREE.Vector3(Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta)).multiplyScalar(speed);
+                velocities.push(v);
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const color = kind === 2 ? 0xffc857 : fwColors[Math.floor(Math.random() * fwColors.length)];
+            const mat = pointsMaterial(color, 0.6);
+            const points = new THREE.Points(geo, mat);
+            points.frustumCulled = false;
+            scene.add(points);
+            fireworks.push({ points, geo, mat, velocities, age: 0, maxAge: kind === 2 ? 3 : 2.1, gravity: kind === 2 ? 4.5 : 3 });
+            playExplosion(pan, kind === 2 || Math.random() < 0.3);
+        }
+
+        function removePoints(item) {
+            scene.remove(item.points);
+            item.geo.dispose();
+            item.points.material.dispose();
+        }
+
+        function updateFireworks(dt) {
+            for (let i = rockets.length - 1; i >= 0; i--) {
+                const r = rockets[i];
+                r.age += dt;
+                const pos = r.geo.attributes.position.array;
+                for (let j = 0; j < 14; j++) {
+                    const p = Math.max(0, r.age / r.dur - j * 0.018);
+                    const e = 1 - Math.pow(1 - Math.min(1, p), 2);
+                    pos.set([r.target.x + Math.sin(p * 22) * 0.08, 0.5 + (r.target.y - 0.5) * e, r.target.z], j * 3);
+                }
+                r.geo.attributes.position.needsUpdate = true;
+                if (r.age >= r.dur) {
+                    removePoints(r);
+                    rockets.splice(i, 1);
+                    explode(r.target, r.pan);
+                }
+            }
+            const drag = Math.pow(0.36, dt); // freinage identique quel que soit le nombre d'images/s
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                const fw = fireworks[i];
+                fw.age += dt;
+                const pos = fw.geo.attributes.position.array;
+                for (let j = 0; j < fw.velocities.length; j++) {
+                    const v = fw.velocities[j];
+                    pos[j * 3] += v.x * dt;
+                    pos[j * 3 + 1] += v.y * dt;
+                    pos[j * 3 + 2] += v.z * dt;
+                    v.multiplyScalar(drag);
+                    v.y -= fw.gravity * dt;
+                }
+                fw.geo.attributes.position.needsUpdate = true;
+                const fade = Math.max(0, 1 - fw.age / fw.maxAge);
+                fw.mat.opacity = fade * (fade < 0.45 ? 0.6 + Math.random() * 0.4 : 1); // scintillement
+                if (fw.age >= fw.maxAge) {
+                    removePoints(fw);
+                    fireworks.splice(i, 1);
+                }
+            }
+        }
+
+        // --- ONDE DE CHOC À LA POSE DU 7 ---
+        const shockwave = new THREE.Mesh(
+            new THREE.RingGeometry(0.85, 1, 64),
+            new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        shockwave.rotation.x = -Math.PI / 2;
+        shockwave.visible = false;
+        scene.add(shockwave);
+
+        // --- TIMELINE (26 SECONDES) ---
+        const TOTAL_DURATION = 26.0;
+        const T_LAND = 12.4;      // le 7 touche le socle : « Bonne Année 2027 » apparaît
+        const T_BANNER = 14.4;    // arrivée de l'hélicoptère à bannière
+        const T_CTA = 15.0;       // appel à partager
+        let currentTime = 0;
+        let previousTime = 0;
+        let isPlaying = false;   // démarre à l'ouverture de la carte
+        let fireworkTimer = 0;
+        let offX = 40;            // abscisse hors écran, dépend de la largeur de l'écran
+
+        function updateOffscreenX() {
+            offX = Math.max(34, 21.5 * camera.aspect + 9);
+        }
+        updateOffscreenX();
+
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const ease = (t, start, end) => {
+            const x = clamp((t - start) / (end - start), 0, 1);
+            return x * x * x * (x * (x * 6 - 15) + 10); // smootherstep : départ et arrivée sans à-coup
+        };
+
+        // Scénario de clignotement : [instant, durée, luminosité, étincelles]
+        const glitches = [
+            [0.25, 0.06, 0.05, 0], [0.38, 0.04, 0.05, 0],
+            [0.85, 0.07, 0.0, 30], [0.99, 0.05, 1.8, 0], [1.08, 0.30, 0.03, 0],
+            [1.72, 0.05, 0.05, 0], [1.80, 0.04, 0.05, 12],
+            [2.25, 0.08, 2.4, 70], [2.33, 0.55, 0.0, 0], [2.95, 0.05, 1.2, 0], [3.04, 0.10, 0.0, 0],
+            [3.55, 0.05, 0.05, 25], [3.68, 0.20, 0.0, 0],
+            [4.35, 0.06, 1.6, 40], [4.45, 0.35, 0.0, 0],
+            [5.30, 0.05, 0.9, 18]
+        ];
+
+        // Références UI
+        const progressBar = document.getElementById('progress-bar');
+        const progressContainer = document.getElementById('progress-container');
+        const timeCurrentEl = document.getElementById('time-current');
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const labelPlayPause = document.getElementById('label-play-pause');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const btnReplay = document.getElementById('btn-replay');
+        const btnResetCam = document.getElementById('btn-reset-cam');
+        const btnSound = document.getElementById('btn-sound');
+        const labelSound = document.getElementById('label-sound');
+        const iconSoundOn = document.getElementById('icon-sound-on');
+        const iconSoundOff = document.getElementById('icon-sound-off');
+        const finalZoomText = document.getElementById('final-zoom-text');
+        const finalDynamicName = document.getElementById('final-dynamic-name');
+        const shareWrap = document.getElementById('share-wrap');
+
+        // Découpe du titre en lettres (dégradé or → turquoise)
+        (() => {
+            const title = document.getElementById('final-title');
+            const from = new THREE.Color('#fde68a'), to = new THREE.Color('#a5f3fc');
+            let i = 0;
+            ['Bonne', 'Année', '2027'].forEach((word, w) => {
+                if (w) title.append(' ');
+                const wordEl = document.createElement('span');
+                wordEl.className = 'title-word';
+                for (const ch of word) {
+                    const s = document.createElement('span');
+                    s.className = 'title-letter';
+                    s.textContent = ch;
+                    s.style.setProperty('--i', i);
+                    s.style.color = '#' + from.clone().lerp(to, i / 13).getHexString();
+                    wordEl.append(s);
+                    i++;
+                }
+                title.append(wordEl);
+            });
+        })();
+
+        // Modale de partage
+        const btnShare = document.getElementById('btn-share');
+        const shareModal = document.getElementById('share-modal');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+        const shareNameInput = document.getElementById('share-name-input');
+        const shareMessageInput = document.getElementById('share-message-input');
+        const shareUrlOutput = document.getElementById('share-url-output');
+        const btnCopyUrl = document.getElementById('btn-copy-url');
+        const copyFeedback = document.getElementById('copy-feedback');
+
+        function updateGeneratedShareUrl() {
+            const base = 'https://hbdhny.vercel.app';
+            const params = new URLSearchParams();
+            const nameVal = shareNameInput.value.trim();
+            const msgVal = shareMessageInput.value.trim();
+            if (nameVal) params.set('name', nameVal);
+            if (msgVal) params.set('message', msgVal);
+            const qs = params.toString();
+            shareUrlOutput.value = qs ? `${base}?${qs}` : base;
+            copyFeedback.classList.add('hidden');
+        }
+
+        let shareOpened = false;
+        btnShare.addEventListener('click', () => {
+            shareOpened = true;
+            updateGeneratedShareUrl();
+            shareModal.classList.remove('hidden');
+            shareModal.classList.add('flex');
+        });
+
+        function closeShareModal() {
+            shareModal.classList.add('hidden');
+            shareModal.classList.remove('flex');
+        }
+        btnCloseModal.addEventListener('click', closeShareModal);
+        shareModal.addEventListener('click', (e) => {
+            if (e.target === shareModal) closeShareModal();
+        });
+
+        shareNameInput.addEventListener('input', updateGeneratedShareUrl);
+        shareMessageInput.addEventListener('input', updateGeneratedShareUrl);
+
+        btnCopyUrl.addEventListener('click', () => {
+            const done = () => {
+                copyFeedback.classList.remove('hidden');
+                setTimeout(() => copyFeedback.classList.add('hidden'), 2500);
+            };
+            const fallback = () => {
+                shareUrlOutput.select();
+                shareUrlOutput.setSelectionRange(0, 99999);
+                if (document.execCommand('copy')) done();
+            };
+            if (navigator.clipboard) navigator.clipboard.writeText(shareUrlOutput.value).then(done, fallback);
+            else fallback();
+        });
+
+        // Menu de partage du téléphone ; à défaut, WhatsApp
+        document.getElementById('btn-send-url').addEventListener('click', () => {
+            const url = shareUrlOutput.value;
+            const text = '🎉 Bonne Année 2027 ! Une surprise pour toi :';
+            const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`, '_blank', 'noopener');
+            if (navigator.share) {
+                navigator.share({ title: 'Bonne Année 2027', text, url })
+                    .catch(err => { if (err.name !== 'AbortError') whatsapp(); });
+            } else {
+                whatsapp();
+            }
+        });
+
+        // Affichage dynamique du paramètre URL ?name= sous "Bonne Année 2027"
+        const dynamicNameParam = (urlParamsInitial.get('name') || '').trim();
+        if (dynamicNameParam && finalDynamicName) {
+            finalDynamicName.textContent = dynamicNameParam;
+            finalDynamicName.classList.remove('hidden');
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        // Panne du 6 : chaque segment vacille séparément
+        function updateBrokenSix(t, live) {
+            const data = digit6.userData;
+            const attached = t >= 5.8; // débranché par l'hélicoptère
+            const glitch = glitches.find(g => t >= g[0] && t < g[0] + g[1]);
+            let total = 0;
+            data.segMats.forEach((mat, i) => {
+                // néon fatigué : faible, instable ; le segment du milieu est presque mort
+                let level = 0.8 + Math.sin(t * 31 + i * 7) * 0.12 + Math.sin(t * 87 + i * 3) * 0.1;
+                if (i === 2) level = Math.sin(t * 19) * Math.sin(t * 7.3) > 0.45 ? 0.7 : 0.04;
+                if (i === 3 && Math.sin(t * 43) + Math.sin(t * 17) > 1.2) level = 0.1;
+                if (glitch) level = glitch[2] * (i % 2 ? 1 : 0.8);
+                if (attached) level = t < 6.6 && Math.sin(t * 60 + i) > 0.9 ? 0.5 : 0.02;
+                mat.emissiveIntensity = Math.max(0, level);
+                total += mat.emissiveIntensity;
+            });
+            data.pointLight.intensity = total / data.segMats.length * 7;
+
+            if (audioReady()) buzz.gain.setTargetAtTime(live && !attached ? total * 0.006 : 0, audioCtx.currentTime, 0.01);
+            if (!live) return;
+
+            glitches.forEach(g => {
+                if (g[3] && previousTime < g[0] && t >= g[0]) {
+                    const [bx, by] = breakPoints[Math.floor(Math.random() * breakPoints.length)];
+                    triggerSparks(xPositions[3] + bx, baseY + by, 0.62, g[3]);
+                    playZap(Math.min(1, 0.35 + g[3] / 70));
+                }
+            });
+            if (!attached && Math.random() < 0.04) { // gouttes d'étincelles isolées
+                triggerSparks(xPositions[3] - 1.24, baseY + 2.9, 0.62, 3);
+            }
+        }
+
+        // Trajectoire « idéale » de l'hélicoptère ; la phase évite de dériver à travers un raccord
+        function flightPath(t, phase) {
+            const targetX = xPositions[3];
+            const hoverY = 14.5, highY = 18.6, dropY = 16.4;
+            const lenHook = hoverY - 1.2 - (baseY + 6.2);
+            const lenDrop = dropY - 1.2 - (baseY + 6.2);
+            if (phase === 0) { // approche en descente, stationnaire, accrochage, montée, départ
+                const arrive = ease(t, 2.0, 4.8);
+                const lift = ease(t, 5.9, 7.3);
+                const leave = ease(t, 6.9, 8.8);
+                return {
+                    x: lerp(lerp(offX, targetX, arrive), -offX, leave),
+                    y: lerp(lerp(21, hoverY, ease(t, 2.6, 5.0)), highY, lift) + leave * leave * 4,
+                    z: lerp(-16, 0, arrive) - leave * leave * 9,
+                    len: lerp(lerp(1.5, lenHook, ease(t, 4.6, 5.8)), 3.6, lift)
+                };
+            }
+            if (phase === 1) { // livraison du 7
+                const arrive = ease(t, 8.8, 11.4);
+                const lower = ease(t, 11.0, T_LAND);
+                return {
+                    x: lerp(offX, targetX, arrive),
+                    y: lerp(20, dropY, ease(t, 9.4, 11.4)),
+                    z: lerp(-12, 0, arrive),
+                    len: lerp(4.2, lenDrop, lower)
+                };
+            }
+            const leave = ease(t, T_LAND + 1.0, T_LAND + 4.2); // décollage et dégagement
+            return {
+                x: lerp(targetX, -offX - 12, leave * leave),
+                y: dropY + ease(t, T_LAND + 0.8, T_LAND + 2.8) * 3 + leave * 5,
+                z: -leave * 14,
+                len: lerp(lenDrop, 1.5, ease(t, T_LAND + 0.5, T_LAND + 1.5))
+            };
+        }
+
+        // Position + attitude : piqué à l'accélération, cabré au freinage, roulis, turbulences
+        function flightState(t) {
+            const phase = t < 8.8 ? 0 : t < T_LAND + 0.5 ? 1 : 2;
+            const h = 0.08;
+            const a = flightPath(t - h, phase), s = flightPath(t, phase), b = flightPath(t + h, phase);
+            const vx = (b.x - a.x) / (2 * h), ax = (b.x - 2 * s.x + a.x) / (h * h);
+            const vy = (b.y - a.y) / (2 * h), vz = (b.z - a.z) / (2 * h);
+            // calme pendant l'accrochage et la pose, pour rester précis
+            const steady = Math.max(ease(t, 4.8, 5.6) - ease(t, 6.2, 7.0), ease(t, 11.4, 12.2) - ease(t, 12.9, 13.6));
+            const air = 1 - steady;
+            s.x += (Math.sin(t * 1.7) * 0.12 + Math.sin(t * 3.9) * 0.05) * air * (phase === 1 && t > 11.4 ? 0 : 1);
+            s.y += (Math.sin(t * 2.3) * 0.2 + Math.sin(t * 5.1) * 0.06) * air;
+            s.pitch = clamp(-vx * 0.0045 - ax * 0.004, -0.2, 0.24) + Math.sin(t * 2.9) * 0.012;
+            s.roll = clamp(vz * 0.025, -0.2, 0.2) + Math.sin(t * 2.1) * 0.03;
+            s.yaw = clamp(-vz * 0.02, -0.25, 0.25) + Math.sin(t * 1.3) * 0.03 - clamp(vy * 0.004, -0.03, 0.03);
+            // la charge traîne derrière puis revient (balancier)
+            s.swing = clamp(-ax * 0.0035, -0.16, 0.16) + Math.sin(t * 3.1) * 0.025 * air;
+            s.phase = phase;
+            return s;
+        }
+
+        function updateSceneFromTime(t, dt) {
+            const live = isPlaying && dt > 0;
+            const targetX = xPositions[3];
+
+            finalZoomText.classList.toggle('show', t >= T_LAND);
+            shareWrap.classList.toggle('cta', t >= T_CTA && !shareOpened);
+
+            const f = flightState(t);
+            const present = !(f.phase === 0 && t < 1.9) && !(f.phase === 2 && t > T_LAND + 4.2);
+            const hx = f.x, len = f.len;
+
+            // On déplace au lieu de masquer : masquer une lumière fait saccader le rendu
+            heliGroup.position.set(present ? hx : offX + 30, f.y, f.z);
+            heliGroup.rotation.set(f.roll, f.yaw, f.pitch);
+            setCableLength(len);
+            cablePivot.rotation.set(-f.roll, 0, f.swing - f.pitch);
+
+            // Position du chiffre suspendu : son anneau suit exactement le crochet
+            heliGroup.updateMatrixWorld(true);
+            const anchor = cablePivot.getWorldPosition(new THREE.Vector3());
+            const reach = len + 6.2;
+            const loadX = anchor.x + Math.sin(f.swing) * reach;
+            const loadY = anchor.y - Math.cos(f.swing) * reach;
+
+            // Le 6
+            digit6.visible = t < 8.8;
+            digit7.visible = !digit6.visible;
+            const shake = t < 5.9 && glitches.some(g => g[3] > 20 && t >= g[0] && t < g[0] + 0.18) ? Math.sin(t * 90) * 0.035 : 0;
+            const grab = ease(t, 5.9, 6.4);
+            if (t >= 5.9) {
+                digit6.position.set(lerp(targetX, loadX, grab), Math.max(baseY, loadY), lerp(0, anchor.z, grab));
+                digit6.rotation.z = f.swing * grab;
+            } else {
+                digit6.position.set(targetX + shake, baseY, 0);
+                digit6.rotation.z = 0;
+            }
+            updateBrokenSix(t, live);
+
+            // Le 7
+            if (t < T_LAND) {
+                const settle = ease(t, 11.6, T_LAND);
+                digit7.position.set(lerp(loadX, targetX, settle), Math.max(baseY, lerp(loadY, baseY, ease(t, 12.1, T_LAND))), anchor.z * (1 - settle));
+                digit7.rotation.z = f.swing * (1 - settle);
+            } else {
+                digit7.position.set(targetX, baseY, 0);
+                digit7.rotation.z = 0;
+            }
+            const flash = t >= T_LAND ? Math.exp(-(t - T_LAND) * 3) : 0;
+            digit7.userData.emissiveMat.emissiveIntensity = 2.2 + flash * 4 + Math.sin(t * 4) * 0.2;
+            digit7.userData.pointLight.intensity = 20 + flash * 60;
+
+            const wave = t - T_LAND;
+            shockwave.visible = wave >= 0 && wave < 1.2;
+            if (shockwave.visible) {
+                shockwave.position.set(targetX, 0.65, 0);
+                shockwave.scale.setScalar(1 + wave * 16);
+                shockwave.material.opacity = 1 - wave / 1.2;
+            }
+            if (live && previousTime < T_LAND && t >= T_LAND) {
+                triggerSparks(targetX, baseY + 0.1, 0.7, 80);
+                if (audioReady()) playThump(0, 0.9, 120, 30, 0.7);
+                for (let i = 0; i < 7; i++) spawnFirework();
+                fireworkTimer = 0.3;
+            }
+
+            // 2e hélicoptère avec la bannière (toujours présent, simplement hors champ)
+            const bannerP = clamp((t - T_BANNER) / (TOTAL_DURATION - T_BANNER), 0, 1);
+            const bannerOn = t >= T_BANNER && bannerP < 1;
+            const bx = lerp(offX, -offX - 26, bannerP);
+            bannerHeliGroup.visible = bannerOn;
+            bannerHeliGroup.position.set(bx, 13.2 + Math.sin(t * 2.2) * 0.3 + Math.sin(t * 5.3) * 0.06, -3.5);
+            bannerHeliGroup.rotation.set(Math.sin(t * 1.8) * 0.05, 0, 0.07 + Math.sin(t * 2.7) * 0.015);
+            if (bannerOn) {
+                bannerMesh.rotation.y = Math.sin(t * 3.0) * 0.04;
+                const bPos = bannerGeo.attributes.position.array;
+                for (let i = 0; i < bPos.length; i += 3) {
+                    const x = bannerBasePositions[i];
+                    bPos[i + 2] = bannerBasePositions[i + 2] + Math.sin(x * 0.9 - t * 6.5) * 0.42 * ((x + 8) / 16);
+                }
+                bannerGeo.attributes.position.needsUpdate = true;
+            }
+
+            if (audioReady()) {
+                updateRotorAudio(rotorVoices[0], hx, present && isPlaying);
+                updateRotorAudio(rotorVoices[1], bx, bannerOn && t < TOTAL_DURATION && isPlaying);
+            }
+
+            progressBar.style.width = `${(t / TOTAL_DURATION) * 100}%`;
+            timeCurrentEl.textContent = formatTime(t);
+            previousTime = t;
+        }
+
+        // --- INTERACTIONS UI ---
+        function setPlaying(value) {
+            isPlaying = value;
+            labelPlayPause.textContent = isPlaying ? 'Pause' : 'Lecture';
+            iconPause.classList.toggle('hidden', !isPlaying);
+            iconPlay.classList.toggle('hidden', isPlaying);
+            document.body.classList.toggle('paused', !isPlaying);
+            if (audioCtx) isPlaying ? audioCtx.resume() : audioCtx.suspend();
+        }
+
+        function clearEffects() {
+            [...rockets, ...fireworks].forEach(removePoints);
+            rockets.length = fireworks.length = 0;
+            sparks.forEach(s => s.life = 0);
+        }
+
+        function seek(time) {
+            currentTime = previousTime = time;
+            clearEffects();
+            updateSceneFromTime(currentTime, 0);
+        }
+
+        progressContainer.addEventListener('click', (e) => {
+            const rect = progressContainer.getBoundingClientRect();
+            seek(clamp((e.clientX - rect.left) / rect.width, 0, 1) * TOTAL_DURATION);
+        });
+
+        btnPlayPause.addEventListener('click', () => setPlaying(!isPlaying));
+
+        btnReplay.addEventListener('click', () => {
+            shareOpened = false;
+            seek(0);
+            setPlaying(true);
+        });
+
+        btnResetCam.addEventListener('click', () => {
+            camera.position.copy(defaultCamPos);
+            controls.target.copy(defaultTarget);
+            controls.update();
+        });
+
+        function setSound(enabled) {
+            ensureAudioContext();
+            isSoundEnabled = enabled;
+            master.gain.value = enabled ? 1 : 0;
+            if (!isPlaying) audioCtx.suspend();
+            labelSound.textContent = enabled ? 'Son ON' : 'Son OFF';
+            iconSoundOn.classList.toggle('hidden', !enabled);
+            iconSoundOff.classList.toggle('hidden', enabled);
+            btnSound.classList.toggle('border-emerald-400/50', enabled);
+            btnSound.classList.toggle('text-emerald-300', enabled);
+            btnSound.classList.toggle('text-amber-300', !enabled);
+        }
+        btnSound.addEventListener('click', () => setSound(!isSoundEnabled));
+        // --- REDIMENSIONNEMENT ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            updateOffscreenX();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- BOUCLE D'ANIMATION ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const step = isPlaying ? dt : 0;
+
+            mainRotorHub.rotation.y += dt * 28;
+            tailRotorHub.rotation.z += dt * 40;
+            bannerHeliMainRotor.rotation.y += dt * 28;
+            bannerHeliTailRotor.rotation.z += dt * 40;
+            beaconLight.intensity = Math.sin(clock.elapsedTime * 10) > 0.3 ? 10 : 0.2;
+
+            currentTime = Math.min(TOTAL_DURATION, currentTime + step);
+            updateSceneFromTime(currentTime, step);
+
+            // Feux d'artifice après la pose du 7, puis en boucle à la fin
+            if (currentTime >= T_LAND && step > 0) {
+                fireworkTimer -= step;
+                if (fireworkTimer <= 0) {
+                    spawnFirework();
+                    if (Math.random() < 0.35) spawnFirework(); // salves
+                    fireworkTimer = 0.18 + Math.random() * 0.22;
+                }
+            }
+
+            updateSparks(step);
+            updateFireworks(step);
+            controls.update();
+            composer.render();
+        }
+
+        function start() {
+            document.getElementById('loading-overlay').classList.add('hidden-fade');
+            seek(0);
+            setPlaying(true);
+        }
+
+        window.onload = () => {
+            renderer.compile(scene, camera);
+            clock.getDelta();
+            setSound(true);
+            animate();
+            audioCtx.resume();
+            setTimeout(() => {
+                // Si le navigateur autorise le son, on démarre ; sinon un toucher suffit
+                const allowed = navigator.userActivation?.hasBeenActive || navigator.getAutoplayPolicy?.('audiocontext') === 'allowed';
+                if (allowed) return start();
+                document.getElementById('loader-spinner').classList.add('hidden');
+                document.getElementById('loader-title').textContent = dynamicNameParam ? `${dynamicNameParam}, une surprise pour toi !` : 'Une surprise pour toi !';
+                document.getElementById('loader-text').textContent = 'Monte le volume 🔊';
+                const button = document.getElementById('btn-start');
+                button.classList.remove('hidden');
+                button.addEventListener('click', start, { once: true });
+            }, 450);
+        };
+    </script>
 </body>
 </html>
